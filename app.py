@@ -155,8 +155,82 @@ st.markdown("""
         width: 100%;
         box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22) !important;
     }
-    .stDownloadButton button:hover {
+   .stDownloadButton button:hover {
         opacity: 0.92;
+    }
+
+    /* Tombol Panduan di Sidebar */
+    section[data-testid="stSidebar"] .stButton button {
+        background: rgba(56, 189, 248, 0.14) !important;
+        border: 1px solid rgba(56, 189, 248, 0.4) !important;
+        color: #F8FAFC !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        transition: all 0.2s ease;
+    }
+    section[data-testid="stSidebar"] .stButton button:hover {
+        background: rgba(56, 189, 248, 0.28) !important;
+        border-color: #38BDF8 !important;
+    }
+/* Paksa semua label widget (termasuk File Uploader & Expander) jadi gelap dan jelas */
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary p {
+        color: #0F172A !important;
+        font-weight: 600 !important;
+    }
+
+    /* Kotak Upload File agar bersih dan teksnya terbaca jelas */
+    [data-testid="stFileUploaderDropzone"] {
+        background-color: #FFFFFF !important;
+        border: 1.5px dashed #94A3B8 !important;
+        border-radius: 12px !important;
+    }
+    [data-testid="stFileUploaderDropzone"] * {
+        color: #334155 !important;
+    }
+    [data-testid="stFileUploaderDropzone"] button {
+        background-color: #EFF6FF !important;
+        color: #1D4ED8 !important;
+        border: 1px solid #BFDBFE !important;
+        font-weight: 600 !important;
+    }
+
+    /* Styling Tab: Jelas terlihat bahkan saat BELUM diklik */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 10px;
+        background-color: #E2E8F0;
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid #CBD5E1;
+    }
+    .stTabs button[data-baseweb="tab"] {
+        height: auto;
+        padding: 9px 18px;
+        border-radius: 8px;
+        background-color: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+    }
+    .stTabs button[data-baseweb="tab"] * {
+        color: #0F172A !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+    .stTabs button[data-baseweb="tab"]:hover {
+        background-color: #EFF6FF !important;
+        border-color: #93C5FD !important;
+    }
+    .stTabs button[data-baseweb="tab"][aria-selected="true"] {
+        background-color: #2563EB !important;
+        border-color: #2563EB !important;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+    }
+    .stTabs button[data-baseweb="tab"][aria-selected="true"] * {
+        color: #FFFFFF !important;
+    }
+    .stTabs [data-baseweb="tab-highlight"] {
+        display: none;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -185,6 +259,139 @@ def fig_to_png_bytes(fig):
     fig.savefig(buf, format="png", dpi=300, bbox_inches="tight", facecolor="white")
     buf.seek(0)
     return buf.getvalue()
+
+def generate_template_excel():
+    """Membuat file Excel template standar (2 sheet: Template_Data & Petunjuk_Pengisian)."""
+    contoh_df = pd.DataFrame({
+        "Stasiun": ["Pos A", "Pos A", "Pos A", "Pos A", "Pos A",
+                    "Pos B", "Pos B", "Pos B", "Pos B", "Pos B"],
+        "Tahun": [2020, 2021, 2022, 2023, 2024,
+                  2020, 2021, 2022, 2023, 2024],
+        "Curah Hujan (mm)": [112.5, 98.0, 134.2, 87.5, 145.0,
+                             95.0, 121.4, 108.6, 139.0, 102.3]
+    })
+
+    petunjuk_df = pd.DataFrame({
+        "Ketentuan": [
+            "1. Nama Header Kolom",
+            "2. Jenis Data yang Boleh Diisi",
+            "3. Data Kosong / Tidak Ada Hujan",
+            "4. Jumlah Tahun Pengamatan",
+            "5. Penulisan Angka"
+        ],
+        "Penjelasan": [
+            "Jangan ubah nama kolom di baris 1 sheet 'Template_Data' (Stasiun, Tahun, Curah Hujan (mm)).",
+            "Boleh diisi data harian, maks bulanan (12 baris/tahun), atau langsung maks tahunan (1 baris/tahun). Sistem otomatis mengambil nilai tertinggi per tahun.",
+            "Cukup biarkan kosong atau tidak perlu ditulis. Tidak perlu mengisi tanda strip (-) untuk hari yang kosong.",
+            "Disarankan minimal 4 tahun pengamatan (n >= 4) per stasiun agar hasil uji statistik akurat.",
+            "Gunakan angka positif (>= 0) dan titik (.) sebagai pemisah desimal. Hapus baris contoh sebelum mengunggah data Anda."
+        ]
+    })
+
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        contoh_df.to_excel(writer, sheet_name="Template_Data", index=False)
+        petunjuk_df.to_excel(writer, sheet_name="Petunjuk_Pengisian", index=False)
+    buf.seek(0)
+    return buf.getvalue()
+
+def get_demo_data():
+    """Menyediakan dataset contoh (5 stasiun x 10 tahun) agar user bisa langsung mencoba aplikasi."""
+    tahun_list = list(range(2015, 2025))
+    data_pos = {
+        "Pos Utara":   [98, 115, 104, 132, 89, 146, 118, 125, 110, 138],
+        "Pos Selatan": [84, 92, 110, 78, 124, 96, 135, 102, 88, 119],
+        "Pos Timur":   [120, 105, 142, 118, 156, 128, 112, 165, 134, 148],
+        "Pos Barat":   [76, 88, 95, 108, 82, 114, 91, 103, 126, 97],
+        "Pos Pusat":   [105, 122, 114, 98, 138, 129, 144, 116, 152, 121]
+    }
+    rows = []
+    for stasiun, nilai_list in data_pos.items():
+        for thn, mm in zip(tahun_list, nilai_list):
+            rows.append({"Stasiun": stasiun, "Tahun": thn, "Curah Hujan (mm)": float(mm)})
+    return pd.DataFrame(rows)
+
+# ==========================================
+# TUTORIAL INTERAKTIF (ONBOARDING POP-UP)
+# ==========================================
+if "tutorial_seen" not in st.session_state:
+    st.session_state["tutorial_seen"] = False
+if "tutorial_step" not in st.session_state:
+    st.session_state["tutorial_step"] = 1
+
+def _next_step():
+    st.session_state["tutorial_step"] = min(4, st.session_state["tutorial_step"] + 1)
+
+def _prev_step():
+    st.session_state["tutorial_step"] = max(1, st.session_state["tutorial_step"] - 1)
+
+@st.dialog("🌊 Panduan Singkat RainStat Studio", width="large")
+def show_tutorial_dialog():
+    step = st.session_state.get("tutorial_step", 1)
+    st.progress(step / 4, text=f"Langkah {step} dari 4")
+
+    if step == 1:
+        st.markdown("### 1. Apa itu RainStat Studio?")
+        st.write(
+            "**RainStat Studio** adalah aplikasi web analisis frekuensi curah hujan untuk membantu "
+            "perhitungan hidrologi secara otomatis—mulai dari ekstraksi hujan harian maksimum tahunan "
+            "hingga penentuan **Curah Hujan Rancangan ($X_T$)** pada kala ulang **2, 5, 10, 25, 50, dan 100 tahun**."
+        )
+        st.info(
+            "💡 **Cocok untuk:** Tugas kuliah hidrologi, perencanaan drainase/bangunan air, "
+            "dan evaluasi sebaran curah hujan lintas pos stasiun secara cepat."
+        )
+
+    elif step == 2:
+        st.markdown("### 2. Data Apa yang Harus Disiapkan?")
+        st.write("Siapkan file berformat **Excel (`.xlsx` / `.xls`)** atau **CSV (`.csv`)** dengan ketentuan:")
+        st.markdown(r"""
+- **Format BMKG:** File rekaman data curah hujan harian asli dari BMKG (sistem otomatis mendeteksi setiap stasiun dan mengambil nilai maksimum tahunannya).
+- **Jumlah Data:** Disarankan minimal **4 tahun pengamatan ($n \ge 4$)** per stasiun agar uji statistik akurat.
+- **Nilai Data:** Curah hujan harus bernilai positif ($\ge 0$). Sel kosong otomatis diabaikan oleh sistem.
+        """)
+
+    elif step == 3:
+        st.markdown("### 3. Alur Penggunaan Menu (Panel Kiri)")
+        st.write("Gunakan menu di sidebar secara berurutan dari atas ke bawah:")
+        st.markdown(r"""
+1. **📂 Input Data** — Unggah file hujan Anda dan cek hasil ekstraksi maksimum tahunan.
+2. **📐 Statistik Data** — Lihat parameter statistik ($\bar{R}, S, C_v, C_s, C_k$) dan kandidat distribusi awal.
+3. **📈 Distribusi Probabilitas** — Bandingkan hasil hujan rancangan dari 4 metode (*Normal, Log Normal, Gumbel, Log Pearson III*).
+4. **✅ Uji Kesesuaian** — Cek hasil validasi **Chi-Square** dan **Smirnov-Kolmogorov** ($\alpha = 5\%$).
+5. **🎯 Hasil Analisis** — Lihat rekomendasi distribusi terbaik, grafik kurva kala ulang, dan tombol unduh laporan.
+        """)
+
+    elif step == 4:
+        st.markdown("### 4. Output yang Akan Anda Dapatkan")
+        st.markdown("""
+- **Tabel Ringkasan & Statistik** lengkap untuk semua stasiun sekaligus.
+- **Keputusan Distribusi Terbaik** yang lolos kedua uji kesesuaian.
+- **Grafik Resolusi Tinggi (`.png` 300 DPI)** siap tempel ke laporan/skripsi.
+- **Laporan Excel Multi-Sheet (`.xlsx`)** berisi seluruh data, perhitungan, dan hasil uji.
+        """)
+        st.success("✅ Anda bisa membuka panduan ini kembali kapan saja lewat tombol **📖 Panduan Penggunaan** di panel kiri.")
+
+    st.markdown("---")
+    c_prev, c_skip, c_next = st.columns([1, 1, 1])
+
+    with c_prev:
+        if step > 1:
+            st.button("⬅️ Sebelumnya", on_click=_prev_step, use_container_width=True)
+
+    with c_skip:
+        if step < 4:
+            if st.button("Lewati", use_container_width=True):
+                st.session_state["tutorial_step"] = 1
+                st.rerun()
+
+    with c_next:
+        if step < 4:
+            st.button("Lanjut ➡️", on_click=_next_step, type="primary", use_container_width=True)
+        else:
+            if st.button("🚀 Mulai Analisis", type="primary", use_container_width=True):
+                st.session_state["tutorial_step"] = 1
+                st.rerun()
 
 # ==========================================
 # SIDEBAR NAVIGATION
@@ -229,6 +436,15 @@ with st.sidebar:
         </div>
         """, unsafe_allow_html=True)
 
+    st.markdown("<div style='margin-top: 12px;'></div>", unsafe_allow_html=True)
+    if st.button("📖 Panduan Penggunaan", use_container_width=True):
+        st.session_state["tutorial_step"] = 1
+        show_tutorial_dialog()
+
+if not st.session_state["tutorial_seen"]:
+    st.session_state["tutorial_seen"] = True
+    show_tutorial_dialog()
+
 # ==========================================
 # 1. DASHBOARD
 # ==========================================
@@ -251,11 +467,43 @@ if menu == "📊  Dashboard":
             render_kpi("Tahap 4", "Uji Validasi", "Chi-Square & Smirnov-Kolmogorov", "amber")
 
         st.markdown("""
-        <div class="section-card">
-            <div class="section-title">Mulai Analisis Data Hujan</div>
-            <div class="section-sub">Buka menu <b>📂 Input Data</b> di panel kiri untuk mengunggah file Excel BMKG (.xlsx/.xls) atau CSV. Sistem akan otomatis mengenali seluruh blok stasiun dan tahun pengamatan.</div>
-        </div>
-        """, unsafe_allow_html=True)
+<div class="section-card">
+    <div class="section-title">🌊 Tentang RainStat Studio</div>
+    <div class="section-sub" style="margin-bottom: 10px;">
+        <b>RainStat Studio</b> adalah sistem analisis frekuensi curah hujan berbasis web untuk mempercepat perhitungan hidrologi—mulai dari ekstraksi hujan maksimum tahunan hingga penentuan <b>Curah Hujan Rancangan (X<sub>T</sub>)</b> dan pemilihan distribusi probabilitas terbaik secara otomatis.
+    </div>
+    <div style="background: #EFF6FF; border-left: 4px solid #2563EB; padding: 10px 14px; border-radius: 8px; font-size: 13px; color: #1E3A8A;">
+        <b>Cara Mulai:</b> Buka menu <b>📂 Input Data</b> di panel kiri untuk mengunggah file Excel/CSV Anda. Jika masih ragu dengan alurnya, klik tombol <b>📖 Panduan Penggunaan</b> di bagian bawah panel kiri.
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+        col_info1, col_info2 = st.columns(2)
+        with col_info1:
+            st.markdown("""
+<div class="section-card" style="min-height: 255px;">
+    <div class="section-title">📄 Format Input yang Didukung</div>
+    <div class="section-sub" style="margin-bottom: 10px;">Sistem menerima file <b>Excel (.xlsx / .xls)</b> dan <b>CSV (.csv)</b> dengan dua pilihan format:</div>
+    <ul style="font-size: 13.5px; color: #334155; padding-left: 18px; line-height: 1.75; margin: 0;">
+        <li><b>Data Harian Asli BMKG:</b> Langsung unggah tanpa perlu merapikan manual; sistem otomatis mendeteksi semua pos stasiun &amp; mengambil nilai maksimum tahunannya.</li>
+        <li><b>Tabel Standar (3 Kolom):</b> Cukup berisi kolom <code>Stasiun</code>, <code>Tahun</code>, dan <code>Curah Hujan (mm)</code> (bisa diisi data harian, maks bulanan, atau maks tahunan langsung).</li>
+        <li><b>Ketentuan Data:</b> Disarankan minimal <b>4 tahun pengamatan (n ≥ 4)</b> per stasiun dan nilai curah hujan positif (≥ 0). Sel kosong otomatis diabaikan.</li>
+    </ul>
+</div>
+""", unsafe_allow_html=True)
+
+        with col_info2:
+            st.markdown("""
+<div class="section-card" style="min-height: 255px;">
+    <div class="section-title">🎯 Output yang Dihasilkan</div>
+    <div class="section-sub" style="margin-bottom: 10px;">Seluruh perhitungan hidrologi diproses otomatis dalam sekali unggah:</div>
+    <ul style="font-size: 13.5px; color: #334155; padding-left: 18px; line-height: 1.75; margin: 0;">
+        <li><b>Ringkasan &amp; Statistik:</b> Ekstraksi hujan maks tahunan, parameter statistik (R̄, S, C<sub>v</sub>, C<sub>s</sub>, C<sub>k</sub>), dan klasifikasi kandidat distribusi awal.</li>
+        <li><b>Curah Hujan Rancangan (X<sub>T</sub>):</b> Estimasi kala ulang <b>2, 5, 10, 25, 50, dan 100 tahun</b> untuk 4 metode (Normal, Log Normal, Gumbel, Log Pearson III).</li>
+        <li><b>Validasi &amp; Ekspor Siap Laporan:</b> Hasil uji <b>Chi-Square</b> &amp; <b>Smirnov-Kolmogorov</b> (α = 5%), grafik kurva resolusi tinggi (<b>.png 300 DPI</b>), serta laporan <b>Excel multi-sheet (.xlsx)</b>.</li>
+    </ul>
+</div>
+""", unsafe_allow_html=True)
     else:
         data_max = st.session_state["data_maksimum"]
         df_stat = hitung_statistik(data_max)
@@ -280,8 +528,10 @@ if menu == "📊  Dashboard":
             Maksimum=("Curah Hujan (mm)", "max")
         )
 
-        fig_dash = plt.figure(figsize=(13, 5.2), facecolor="white")
-        gs = fig_dash.add_gridspec(5, 2, width_ratios=[1.15, 1], hspace=0.45, wspace=0.25)
+        n_stasiun = max(1, len(summary_st))
+        tinggi_fig = max(4.5, n_stasiun * 1.05)
+        fig_dash = plt.figure(figsize=(13, tinggi_fig), facecolor="white")
+        gs = fig_dash.add_gridspec(n_stasiun, 2, width_ratios=[1.15, 1], hspace=0.45, wspace=0.25)
 
         # Panel Kiri: Bar Chart
         ax_bar = fig_dash.add_subplot(gs[:, 0])
@@ -325,7 +575,7 @@ if menu == "📊  Dashboard":
             ax_sub.grid(axis="x", linestyle=":", alpha=0.5, color="#CBD5E1")
 
             if idx == 0:
-                ax_sub.set_title("Pola Tren Tahunan per Pos (2003–2012)", fontsize=11, fontweight="bold", color="#0F172A", pad=10)
+                ax_sub.set_title(f"Pola Tren Tahunan per Pos ({rentang})", fontsize=11, fontweight="bold", color="#0F172A", pad=10)
             if idx < len(stasiun_urut) - 1:
                 ax_sub.set_xticks(grup["Tahun"])
                 ax_sub.set_xticklabels([])
@@ -352,66 +602,129 @@ elif menu == "📂  Input Data":
     render_hero(
         "Data Ingestion & Validation",
         "Input & Ekstraksi Data Curah Hujan",
-        "Unggah file rekaman hujan harian BMKG. Sistem otomatis memisahkan setiap stasiun dan mengambil nilai maksimum tahunan."
+        "Unggah file data hujan harian asli BMKG atau gunakan Template Standar (3 kolom). Sistem otomatis mengambil nilai maksimum tahunan tiap pos."
     )
 
+    col_t1, col_t2 = st.columns(2)
+    with col_t1:
+        st.markdown("""
+        <div class="section-card" style="margin-bottom: 10px;">
+            <div class="section-title">📥 Belum Punya Format BMKG?</div>
+            <div class="section-sub" style="margin-bottom: 0;">
+                Unduh <b>Template Standar (3 Kolom)</b>. Cocok jika Anda hanya memiliki data hujan harian non-BMKG, maksimum bulanan, atau maksimum tahunan.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        st.download_button(
+            label="📥 Unduh Template Excel (.xlsx)",
+            data=generate_template_excel(),
+            file_name="Template_Data_Hujan_RainStat.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True
+        )
+
+    with col_t2:
+        st.markdown("""
+        <div class="section-card" style="margin-bottom: 10px;">
+            <div class="section-title">✨ Ingin Coba Tanpa Unggah File?</div>
+            <div class="section-sub" style="margin-bottom: 0;">
+                Gunakan <b>Dataset Contoh (5 Pos, 10 Tahun)</b> untuk langsung melihat seluruh hasil statistik, distribusi, uji validasi, dan grafik.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        if st.button("✨ Muat Data Demo", type="primary", use_container_width=True):
+            demo_df = get_demo_data()
+            st.session_state["data_harian"] = demo_df
+            st.session_state["data_maksimum"] = demo_df.copy()
+            st.session_state["daftar_stasiun"] = sorted(demo_df["Stasiun"].unique().tolist())
+            st.session_state["sumber_data"] = "Dataset Contoh (Demo — 5 Pos Stasiun)"
+            st.rerun()
+
+    with st.expander("❓ Lihat Contoh Struktur Tabel Standar & Aturan Pengisian"):
+        st.markdown("""
+- **Data Asli BMKG (`.xlsx` / `.xls`):** Unggah langsung tanpa perlu diubah.
+- **Template Standar (`.xlsx` / `.csv`):** Cukup berisi 3 kolom persis seperti contoh di bawah. Jika hanya punya **data maks tahunan**, cukup isi **1 baris per tahun** (tidak perlu isi tanda strip `-` untuk hari yang kosong).
+        """)
+        st.dataframe(pd.DataFrame({
+            "Stasiun": ["Pos A", "Pos A", "Pos B", "Pos B"],
+            "Tahun": [2022, 2023, 2022, 2023],
+            "Curah Hujan (mm)": [134.2, 87.5, 108.6, 139.0]
+        }), use_container_width=True, hide_index=True)
+
+    st.markdown("<div style='margin-top: 12px;'></div>", unsafe_allow_html=True)
     uploaded_file = st.file_uploader(
-        "Pilih file Excel (.xlsx/.xls) atau CSV (.csv)",
+        "Unggah File Data Hujan — Excel (.xlsx/.xls) atau CSV (.csv)",
         type=["xlsx", "xls", "csv"]
     )
 
-    if uploaded_file is not None:
-        try:
-            with st.spinner("Membaca struktur tabel dan memvalidasi data..."):
-                uploaded_file.seek(0)
-                hasil_baca = read_uploaded_file(uploaded_file)
-                data = hasil_baca["data"]
+    if uploaded_file is None:
+        st.session_state["last_uploaded_key"] = None
+    else:
+        file_key = f"{uploaded_file.name}_{uploaded_file.size}"
+        if st.session_state.get("last_uploaded_key") != file_key:
+            try:
+                with st.spinner("Membaca struktur tabel dan memvalidasi data..."):
+                    uploaded_file.seek(0)
+                    hasil_baca = read_uploaded_file(uploaded_file)
+                    data = hasil_baca["data"]
 
-            if "Curah Hujan (mm)" in data.columns:
-                data["Curah Hujan (mm)"] = pd.to_numeric(data["Curah Hujan (mm)"], errors="coerce")
-                data_valid = data.dropna(subset=["Curah Hujan (mm)", "Tahun", "Stasiun"]).copy()
+                if {"Stasiun", "Tahun", "Curah Hujan (mm)"}.issubset(set(data.columns)):
+                    data["Curah Hujan (mm)"] = pd.to_numeric(data["Curah Hujan (mm)"], errors="coerce")
+                    data["Tahun"] = pd.to_numeric(data["Tahun"], errors="coerce")
+                    data_valid = data.dropna(subset=["Curah Hujan (mm)", "Tahun", "Stasiun"]).copy()
+                    data_valid["Tahun"] = data_valid["Tahun"].astype(int)
+                    data_valid["Stasiun"] = data_valid["Stasiun"].astype(str).str.strip()
 
-                if (data_valid["Curah Hujan (mm)"] < 0).any():
-                    st.error("Curah hujan harus bernilai positif (Ri >= 0).")
+                    if data_valid.empty:
+                        st.error("Tidak ditemukan baris data valid. Pastikan kolom Stasiun, Tahun, dan Curah Hujan (mm) terisi angka.")
+                    elif (data_valid["Curah Hujan (mm)"] < 0).any():
+                        st.error("Curah hujan harus bernilai positif (Ri >= 0).")
+                    else:
+                        maksimum_tahunan = (
+                            data_valid.groupby(["Stasiun", "Tahun"], as_index=False)["Curah Hujan (mm)"]
+                            .max()
+                            .sort_values(["Stasiun", "Tahun"])
+                            .reset_index(drop=True)
+                        )
+
+                        st.session_state["data_harian"] = data
+                        st.session_state["data_maksimum"] = maksimum_tahunan
+                        st.session_state["daftar_stasiun"] = sorted(maksimum_tahunan["Stasiun"].unique().tolist())
+                        st.session_state["sumber_data"] = f"{uploaded_file.name} (Format: {hasil_baca['jenis']})"
+                        st.session_state["last_uploaded_key"] = file_key
+                        st.rerun()
                 else:
-                    maksimum_tahunan = (
-                        data_valid.groupby(["Stasiun", "Tahun"], as_index=False)["Curah Hujan (mm)"]
-                        .max()
-                        .sort_values(["Stasiun", "Tahun"])
-                        .reset_index(drop=True)
-                    )
+                    st.warning("Format file tidak sesuai. Pastikan unggah file BMKG asli atau Template dengan kolom 'Stasiun', 'Tahun', dan 'Curah Hujan (mm)'.")
+                    st.dataframe(data.head(20), use_container_width=True)
 
-                    jumlah_per_stasiun = maksimum_tahunan.groupby("Stasiun")["Tahun"].count()
-                    if (jumlah_per_stasiun < 4).any():
-                        st.warning("Beberapa stasiun memiliki jumlah data kurang dari 4 tahun (n < 4).")
+            except Exception as e:
+                st.error("File tidak terbaca. Pastikan file sesuai format BMKG atau gunakan Template Standar di atas.")
+                st.code(str(e))
 
-                    st.session_state["data_harian"] = data
-                    st.session_state["data_maksimum"] = maksimum_tahunan
-                    st.session_state["daftar_stasiun"] = sorted(maksimum_tahunan["Stasiun"].unique().tolist())
+    if "data_maksimum" in st.session_state:
+        maksimum_tahunan = st.session_state["data_maksimum"]
+        sumber = st.session_state.get("sumber_data", "Dataset Aktif")
 
-                    st.success(f"File **{uploaded_file.name}** berhasil diproses! Ditemukan **{len(st.session_state['daftar_stasiun'])} stasiun**.")
+        st.success(f"Dataset aktif dari **{sumber}** — ditemukan **{len(st.session_state['daftar_stasiun'])} stasiun**.")
 
-                    c1, c2, c3 = st.columns(3)
-                    with c1:
-                        render_kpi("Stasiun Terdeteksi", f"{len(st.session_state['daftar_stasiun'])} Stasiun", ", ".join(st.session_state["daftar_stasiun"]))
-                    with c2:
-                        render_kpi("Total Record Maksimum", f"{len(maksimum_tahunan)} Baris", "Data hujan maksimum tahunan", "teal")
-                    with c3:
-                        render_kpi("Rentang Tahun", f"{int(maksimum_tahunan['Tahun'].min())} - {int(maksimum_tahunan['Tahun'].max())}", "Validasi n > 4 terpenuhi", "indigo")
+        jumlah_per_stasiun = maksimum_tahunan.groupby("Stasiun")["Tahun"].count()
+        if (jumlah_per_stasiun < 4).any():
+            st.warning("Beberapa stasiun memiliki jumlah data kurang dari 4 tahun (n < 4).")
 
-                    tab1, tab2 = st.tabs(["📊 Tabel Ringkasan (Pivot per Tahun)", "📋 Daftar Lengkap Maksimum Tahunan"])
-                    with tab1:
-                        pivot_df = maksimum_tahunan.pivot(index="Tahun", columns="Stasiun", values="Curah Hujan (mm)")
-                        st.dataframe(pivot_df, use_container_width=True)
-                    with tab2:
-                        st.dataframe(maksimum_tahunan, use_container_width=True, hide_index=True)
-            else:
-                st.warning("Format CSV/Excel umum terdeteksi. Pastikan memiliki kolom 'Stasiun', 'Tahun', dan 'Curah Hujan (mm)'.")
-                st.dataframe(data.head(20), use_container_width=True)
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            render_kpi("Stasiun Terdeteksi", f"{len(st.session_state['daftar_stasiun'])} Stasiun", ", ".join(st.session_state["daftar_stasiun"]))
+        with c2:
+            render_kpi("Total Record Maksimum", f"{len(maksimum_tahunan)} Baris", "Data hujan maksimum tahunan", "teal")
+        with c3:
+            render_kpi("Rentang Tahun", f"{int(maksimum_tahunan['Tahun'].min())} - {int(maksimum_tahunan['Tahun'].max())}", "Siap dianalisis", "indigo")
 
-        except Exception as e:
-            st.error("File tidak terbaca.")
-            st.code(str(e))
+        tab1, tab2 = st.tabs(["📊 Tabel Ringkasan (Pivot per Tahun)", "📋 Daftar Lengkap Maksimum Tahunan"])
+        with tab1:
+            pivot_df = maksimum_tahunan.pivot(index="Tahun", columns="Stasiun", values="Curah Hujan (mm)")
+            st.dataframe(pivot_df, use_container_width=True)
+        with tab2:
+            st.dataframe(maksimum_tahunan, use_container_width=True, hide_index=True)
 
 # ==========================================
 # 3. STATISTIK DATA
