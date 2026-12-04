@@ -146,20 +146,44 @@ def read_bmkg_excel(file):
     return result, sorted(stations_found), sorted(years_found)
 
 def read_uploaded_file(file):
+    import io
     file_name = file.name.lower()
     if file_name.endswith((".xlsx", ".xls")):
+        file.seek(0)
+        raw_bytes = file.read()
+
+        # 1. Coba baca sebagai format asli BMKG terlebih dahulu
         try:
-            result = read_bmkg_excel(file)
+            result = read_bmkg_excel(io.BytesIO(raw_bytes))
             return {
                 "jenis": "BMKG",
                 "data": result[0],
                 "stasiun": result[1],
                 "tahun": result[2]
             }
-        except Exception as error:
-            raise ValueError(f"File Excel belum berhasil dikenali: {error}")
+        except Exception as bmkg_error:
+            # 2. Jika bukan format BMKG, cek semua sheet untuk Template Standar (3 kolom)
+            try:
+                excel = pd.ExcelFile(io.BytesIO(raw_bytes))
+                for sheet_name in excel.sheet_names:
+                    df = pd.read_excel(excel, sheet_name=sheet_name)
+                    df.columns = [str(c).strip() for c in df.columns]
+                    kolom_wajib = {"Stasiun", "Tahun", "Curah Hujan (mm)"}
+                    if kolom_wajib.issubset(set(df.columns)):
+                        return {
+                            "jenis": "TEMPLATE",
+                            "data": df,
+                            "stasiun": sorted(df["Stasiun"].dropna().astype(str).str.strip().unique().tolist()),
+                            "tahun": sorted(pd.to_numeric(df["Tahun"], errors="coerce").dropna().astype(int).unique().tolist())
+                        }
+            except Exception as tpl_error:
+                raise ValueError(f"Gagal membaca Template Excel: {tpl_error}")
+
+            raise ValueError(f"File Excel belum berhasil dikenali: {bmkg_error}")
     elif file_name.endswith(".csv"):
+        file.seek(0)
         data = pd.read_csv(file, sep=None, engine="python", encoding="utf-8-sig")
+        data.columns = [str(c).strip() for c in data.columns]
         return {
             "jenis": "CSV",
             "data": data,
